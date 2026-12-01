@@ -2,6 +2,7 @@
 
 import { ShowToast, openPage, setQueryParams, useQueryParam } from "shared-lib-web";
 import { useEffect, useState, useTransition } from "react";
+import { useForm } from "react-hook-form";
 import { useAuthTranslation } from "../hooks/use-auth-translation";
 import {
   SelectedAuthView,
@@ -15,6 +16,14 @@ import {
   verifyEmailOTP,
   verifyLoginOtp,
 } from "../hooks/service";
+
+type AuthFormFields = {
+  email: string;
+  password: string;
+  otp: string;
+  newPassword: string;
+  rememberMe: boolean;
+};
 
 export type AuthView = "login" | "forgot" | "otp" | "reset";
 
@@ -56,16 +65,26 @@ export const pathnameToAuthView = (value?: string | null): AuthView => {
 export function useAuthForm() {
   const [isPending, startTransition] = useTransition();
   const { t } = useAuthTranslation();
+  const {
+    control,
+    handleSubmit: submitForm,
+    setValue,
+    watch,
+  } = useForm<AuthFormFields>({
+    defaultValues: {
+      email: getRememberedEmail() || "admin@astropeace.org",
+      password: "",
+      otp: "",
+      newPassword: "",
+      rememberMe: isRememberMe(),
+    },
+  });
   // URL is the source of truth — /auth?pathname=sign-in | forgotpassword | resetpassword.
   // Deriving the view (instead of local state + effect) keeps deep links, back and
   // forward in sync without setState-in-effect.
   const currentPathname = useQueryParam("pathname");
   const view = pathnameToAuthView(currentPathname);
-  const [email, setEmail] = useState(() => getRememberedEmail());
-  const [password, setPassword] = useState("");
-  const [otp, setOtp] = useState("");
-  const [newPassword, setNewPassword] = useState("");
-  const [rememberMe, setRememberMe] = useState(() => isRememberMe());
+  const email = watch("email");
   const [error, setError] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [showNewPassword, setShowNewPassword] = useState(false);
@@ -83,12 +102,15 @@ export function useAuthForm() {
     }
   };
 
-  const handleLogin = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleLogin = (data: AuthFormFields) => {
     setError("");
     startTransition(async () => {
       try {
-        const result = await login({ email, password, rememberMe });
+        const result = await login({
+          email: data.email,
+          password: data.password,
+          rememberMe: data.rememberMe,
+        });
         if (result.success && result.user?.isEmailVerified === false) {
           ShowToast(result.message || t("authOtpSentToEmail"), "info");
           setView("otp");
@@ -106,12 +128,11 @@ export function useAuthForm() {
     });
   };
 
-  const handleForgot = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleForgot = (data: AuthFormFields) => {
     setError("");
     startTransition(async () => {
       try {
-        const result = await forgotPassword(email);
+        const result = await forgotPassword(data.email);
         if (result.success) {
           ShowToast(result.message || t("authResetCodeSent"), "success");
           setView("reset");
@@ -124,20 +145,19 @@ export function useAuthForm() {
     });
   };
 
-  const handleResetPassword = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleResetPassword = (data: AuthFormFields) => {
     setError("");
     startTransition(async () => {
       try {
-        const verified = await verifyEmailOTP(email, otp);
+        const verified = await verifyEmailOTP(data.email, data.otp);
         if (!verified.success) {
           setError(verified.error || t("authInvalidOtp"));
           return;
         }
-        const result = await resetPassword(email, newPassword);
+        const result = await resetPassword(data.email, data.newPassword);
         if (result.success) {
           ShowToast(result.message || t("authPasswordUpdated"), "success");
-          setPassword(newPassword);
+          setValue("password", data.newPassword);
           setView("login");
         } else {
           setError(result.error || t("authPasswordResetFailed"));
@@ -148,12 +168,11 @@ export function useAuthForm() {
     });
   };
 
-  const handleVerifyOtp = (e: React.FormEvent) => {
-    e.preventDefault();
+  const handleVerifyOtp = (data: AuthFormFields) => {
     setError("");
     startTransition(async () => {
       try {
-        const result = await verifyLoginOtp(email, otp);
+        const result = await verifyLoginOtp(data.email, data.otp);
         if (result.success && result.token) {
           ShowToast(result.message || t("authLoginSuccessful"), "success");
           openPage("/dashboard");
@@ -173,18 +192,11 @@ export function useAuthForm() {
 
   return {
     isPending,
+    control,
+    submitForm,
     view,
     setView,
     email,
-    setEmail,
-    password,
-    setPassword,
-    otp,
-    setOtp,
-    newPassword,
-    setNewPassword,
-    rememberMe,
-    setRememberMe,
     error,
     setError,
     showPassword,

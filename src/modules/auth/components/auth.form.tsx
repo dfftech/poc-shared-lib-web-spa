@@ -1,22 +1,16 @@
 "use client";
 
-import { AppBrand, SettingsMenu } from "shared-lib-web";
 import {
-  AlertCircle,
-  ArrowRight,
-  CheckCircle2,
-  ChevronLeft,
-  ChevronRight,
-  Eye,
-  EyeOff,
-  KeyRound,
-  Loader2,
-  Lock,
-  LogIn,
-  Mail,
-  Shield,
-} from "lucide-react";
+  AppBrand,
+  SettingsMenu,
+  TypeButton,
+  TypeCheckbox,
+  TypeInput,
+} from "shared-lib-web";
+import { AlertCircle, ChevronRight, Shield } from "lucide-react";
+import { useMemo } from "react";
 import { useAuthTranslation } from "../hooks/use-auth-translation";
+import { authValidation } from "../hooks/validation";
 import { useAuthForm } from "./auth.form.ts";
 
 // HTML only — all logic lives in ./auth.form.ts (skill: same basename).
@@ -24,18 +18,11 @@ export function AuthForm() {
   const { t } = useAuthTranslation();
   const {
     isPending,
+    control,
+    submitForm,
     view,
     setView,
     email,
-    setEmail,
-    password,
-    setPassword,
-    otp,
-    setOtp,
-    newPassword,
-    setNewPassword,
-    rememberMe,
-    setRememberMe,
     error,
     setError,
     showPassword,
@@ -48,451 +35,330 @@ export function AuthForm() {
     handleVerifyOtp,
   } = useAuthForm();
 
+  const fieldProps = useMemo(
+    () => ({
+      loginEmail: {
+        control,
+        name: "email" as const,
+        label: t("login.email"),
+        type: "email",
+        autoComplete: "email",
+        placeholder: "admin@astropeace.org",
+        disabled: isPending,
+        rules: authValidation.email,
+        className: "[&_input]:rounded-full",
+      },
+      loginPassword: {
+        control,
+        name: "password" as const,
+        label: t("login.password"),
+        type: showPassword ? "text" : "password",
+        autoComplete: "current-password",
+        placeholder: "••••••••",
+        disabled: isPending,
+        rules: authValidation.password,
+        className: "[&_input]:rounded-full [&_input]:pr-12",
+      },
+      rememberMe: {
+        control,
+        name: "rememberMe" as const,
+        label: t("login.remember"),
+      },
+      forgotEmail: {
+        control,
+        name: "email" as const,
+        label: t("login.email"),
+        type: "email",
+        autoComplete: "email",
+        placeholder: "admin@astropeace.org",
+        disabled: isPending,
+        rules: authValidation.email,
+      },
+      resetOtp: {
+        control,
+        name: "otp" as const,
+        label: t("authVerificationCode"),
+        type: "text",
+        placeholder: "123456",
+        disabled: isPending,
+        rules: authValidation.otp,
+        className: "[&_input]:text-center [&_input]:font-mono",
+      },
+      newPassword: {
+        control,
+        name: "newPassword" as const,
+        label: t("authNewPassword"),
+        type: showNewPassword ? "text" : "password",
+        placeholder: t("authPasswordHint"),
+        disabled: isPending,
+        rules: authValidation.password,
+        className: "[&_input]:pr-12",
+      },
+      loginOtp: {
+        control,
+        name: "otp" as const,
+        label: t("authEnterOtp"),
+        type: "text",
+        placeholder: "123456",
+        disabled: isPending,
+        rules: authValidation.otp,
+        className: "[&_input]:text-center [&_input]:font-mono",
+      },
+    }),
+    [control, isPending, showNewPassword, showPassword, t],
+  );
+  const submitButtonProps = useMemo(
+    () => ({
+      login: {
+        type: "submit" as const,
+        label: isPending ? t("authSigningIn") : t("login.submit", "Login"),
+        icon: "LogIn" as const,
+        isLoading: isPending,
+        isBlock: true,
+        className: "rounded-xl text-sm shadow-lg shadow-primary/20",
+      },
+      forgot: {
+        type: "submit" as const,
+        label: t("authSendResetCode"),
+        icon: "ArrowRight" as const,
+        isLoading: isPending,
+        isBlock: true,
+      },
+      reset: {
+        type: "submit" as const,
+        label: t("authUpdatePassword"),
+        icon: "CheckCircle2" as const,
+        isLoading: isPending,
+        isBlock: true,
+      },
+      otp: {
+        type: "submit" as const,
+        label: t("authVerifyAndContinue"),
+        icon: "ArrowRight" as const,
+        isLoading: isPending,
+        isBlock: true,
+      },
+    }),
+    [isPending, t],
+  );
+
   return (
-    <div className="relative flex min-h-screen flex-col justify-center overflow-hidden bg-[#171a20] px-4 py-10 text-slate-100 transition-colors duration-200 sm:px-6">
-      {/* Theme and language preferences */}
-      <div className="absolute top-4 right-4 z-20">
-        <SettingsMenu showNavigationMode={false} showLayoutChoice={false} />
-      </div>
-      <div className="absolute inset-0 overflow-hidden pointer-events-none">
-        <div className="absolute -right-40 -top-40 h-96 w-96 rounded-full bg-[#292044]/35 blur-3xl"></div>
-        <div className="absolute -bottom-48 -left-40 h-96 w-96 rounded-full bg-[#322033]/35 blur-3xl"></div>
-        <div className="absolute left-1/2 top-1/2 h-96 w-96 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#20283a]/15 blur-3xl"></div>
-      </div>
-
-      <div className="relative z-10 mx-auto w-full max-w-lg">
-        {/* Welcome Card */}
-        <div className="overflow-hidden rounded-2xl border border-white/[0.03] bg-[#1e232b] shadow-2xl shadow-black/20 transition-all duration-200">
-          {/* Decorative Header Bar */}
-          <div className="h-2 bg-[linear-gradient(90deg,#695cff_0%,#ed42a6_55%,#25cbb6_100%)]"></div>
-
-          <div className="px-8 py-10">
-            {/* Logo */}
-            <div className="mb-6 flex justify-center">
-              <div className="relative group">
-                <AppBrand
-                  className="justify-center rounded-lg drop-shadow-xs"
-                  nameClassName="text-sm font-bold tracking-wide text-sky-400"
-                />
-              </div>
-            </div>
-
-            {/* Top Toolbar: Back Button & Theme Switcher */}
-            <div className="mb-6 flex min-h-4 items-center justify-between gap-3">
-              {view !== "login" ? (
-                <button
-                  type="button"
-                  onClick={() => {
-                    setError("");
-                    setView("login");
-                  }}
-                  className="flex items-center gap-1.5 text-xs font-semibold text-slate-400 transition-colors hover:text-primary"
+    <div className="flex h-screen flex-col overflow-hidden bg-base-200 text-base-content">
+      <header className="navbar sticky top-0 z-50 bg-white dark:!bg-black text-black dark:text-white shadow-md">
+        <div className="container mx-auto w-full px-4 flex items-center justify-between">
+          <AppBrand
+            className="gap-1"
+            nameClassName="text-sm font-bold leading-tight"
+          />
+          <SettingsMenu showNavigationMode={false} showLayoutChoice={false} />
+        </div>
+      </header>
+      <main className="container mx-auto flex-grow">
+        <div className="flex gap-2">
+          <div className="flex-grow">
+            <main className="container w-full p-1 overflow-y-auto h-[calc(100vh-88px)] flex items-center justify-end bg-auth-light dark:bg-auth-dark">
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute inset-0 bg-[url('/world-map.svg')] bg-[length:75%_auto] bg-center bg-no-repeat"
+              />
+              <div className="card w-[360px] mx-8 bg-base-100 shadow-xl rounded-lg">
+                <div
+                  className={`ml-auto w-full rounded-lg bg-base-100 px-4 py-4 text-base-content shadow-xl ${
+                    view === "login"
+                      ? "min-h-[400px] max-w-[360px]"
+                      : "max-w-sm"
+                  }`}
                 >
-                  <ChevronLeft size={16} />
-                  <span>{t("authBackToSignIn")}</span>
-                </button>
-              ) : (
-                <span />
-              )}
-            </div>
-
-            {/* Title / Description */}
-            <div className="mb-8 text-center">
-              <h2 className="text-2xl font-bold tracking-tight text-slate-100">
-                {view === "login" && t("login.title")}
-                {view === "forgot" && t("authForgotPassword")}
-                {view === "reset" && t("authResetPassword")}
-                {view === "otp" && t("authVerifyEmail")}
-              </h2>
-              <p className="mt-1 text-sm text-slate-400">
-                {view === "login" && t("login.hint")}
-                {view === "forgot" && t("authForgotSubtitle")}
-                {view === "reset" && t("authResetSubtitle")}
-                {view === "otp" &&
-                  t("authOtpSubtitle", { email: email || t("authYourEmail") })}
-              </p>
-            </div>
-
-            {/* Error Message */}
-            {error && (
-              <div className="mb-5 flex items-center gap-3 rounded-xl border border-error/30 bg-error/15 p-3 text-error">
-                <AlertCircle className="h-5 w-5 shrink-0 text-error" />
-                <p className="text-sm font-medium">{error}</p>
-              </div>
-            )}
-
-            {/* View 1: Sign In */}
-            {view === "login" && (
-              <form className="space-y-6" onSubmit={handleLogin}>
-                <div>
-                  <label
-                    htmlFor="email"
-                    className="mb-2 block text-sm font-medium text-slate-200"
-                  >
-                    {t("login.email")}
-                  </label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Mail className="h-5 w-5 text-slate-500 transition-colors group-focus-within:text-primary" />
+                  {/* Top Toolbar: Back Button */}
+                  {view !== "login" && (
+                    <div className="mb-2 flex min-h-4 items-center justify-between gap-3">
+                      <TypeButton
+                        type="button"
+                        action="ghost"
+                        size="sm"
+                        icon="ChevronLeft"
+                        label={t("authBackToSignIn")}
+                        onPress={() => {
+                          setError("");
+                          setView("login");
+                        }}
+                        className="gap-1.5 text-xs font-semibold text-base-content/60 hover:text-primary"
+                      />
                     </div>
-                    <input
-                      id="email"
-                      name="email"
-                      type="email"
-                      autoComplete="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      disabled={isPending}
-                      className="block w-full rounded-lg border border-[#151a20] bg-[#1b2027] py-3.5 pl-10 pr-3 text-sm text-slate-100 placeholder:text-slate-500 transition-all duration-200 group-hover:border-slate-600 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      placeholder="admin@botnbolt.com"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="password"
-                    className="mb-2 block text-sm font-medium text-slate-200"
-                  >
-                    {t("login.password")}
-                  </label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Lock className="h-5 w-5 text-slate-500 transition-colors group-focus-within:text-primary" />
-                    </div>
-                    <input
-                      id="password"
-                      name="password"
-                      type={showPassword ? "text" : "password"}
-                      autoComplete="current-password"
-                      required
-                      value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      disabled={isPending}
-                      className="block w-full rounded-lg border border-[#151a20] bg-[#1b2027] py-3.5 pl-10 pr-10 text-sm text-slate-100 placeholder:text-slate-500 transition-all duration-200 group-hover:border-slate-600 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      placeholder="••••••••"
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowPassword(!showPassword)}
-                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 transition-colors hover:text-slate-200"
-                    >
-                      {showPassword ? (
-                        <EyeOff className="h-5 w-5" />
-                      ) : (
-                        <Eye className="h-5 w-5" />
-                      )}
-                    </button>
-                  </div>
-                </div>
-
-                <div className="flex items-center justify-between">
-                  <div className="flex items-center">
-                    <input
-                      id="remember-me"
-                      name="remember-me"
-                      type="checkbox"
-                      checked={rememberMe}
-                      onChange={(e) => setRememberMe(e.target.checked)}
-                      className="checkbox checkbox-primary checkbox-sm border-slate-600"
-                    />
-                    <label
-                      htmlFor="remember-me"
-                      className="ml-2 block cursor-pointer select-none text-[11px] text-slate-400"
-                    >
-                      {t("login.remember")}
-                    </label>
-                  </div>
-
-                  <div className="text-xs">
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setError("");
-                        setView("forgot");
-                      }}
-                      className="inline-flex items-center gap-1 font-medium text-primary transition-colors hover:underline"
-                    >
-                      {t("authForgotPasswordLink")}
-                      <ChevronRight size={14} />
-                    </button>
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="btn btn-primary min-h-10 h-10 w-full rounded-xl text-sm font-medium text-primary-content shadow-lg shadow-primary/20 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50"
-                >
-                  {isPending ? (
-                    <>
-                      <Loader2 className="animate-spin -ml-1 mr-2 h-5 w-5 text-current" />
-                      {t("authSigningIn")}
-                    </>
-                  ) : (
-                    <>
-                      <LogIn className="w-5 h-5 mr-2" />
-                      {t("login.submit")}
-                    </>
                   )}
-                </button>
-              </form>
-            )}
 
-            {/* View 2: Forgot Password */}
-            {view === "forgot" && (
-              <form className="space-y-4" onSubmit={handleForgot}>
-                <div>
-                  <label
-                    htmlFor="forgot-email"
-                    className="mb-1.5 block text-xs font-medium text-slate-200"
-                  >
-                    {t("login.email")}
-                  </label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Mail className="h-4 w-4 text-slate-500 transition-colors group-focus-within:text-primary" />
-                    </div>
-                    <input
-                      id="forgot-email"
-                      type="email"
-                      required
-                      value={email}
-                      onChange={(e) => setEmail(e.target.value)}
-                      disabled={isPending}
-                      className="block w-full rounded-lg border border-[#151a20] bg-[#1b2027] py-2.5 pl-9 pr-3 text-xs text-slate-100 placeholder:text-slate-500 transition-all duration-200 group-hover:border-slate-600 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      placeholder="admin@botnbolt.com"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="btn btn-primary min-h-8 h-8 w-full rounded-lg text-xs font-medium text-primary-content shadow-lg shadow-primary/20 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 flex justify-center items-center gap-2"
-                >
-                  {isPending ? (
-                    <Loader2 className="animate-spin h-5 w-5 text-current" />
-                  ) : (
-                    <>
-                      <span>{t("authSendResetCode")}</span>
-                      <ArrowRight size={16} />
-                    </>
-                  )}
-                </button>
-              </form>
-            )}
-
-            {/* View 3: Reset Password with OTP */}
-            {view === "reset" && (
-              <form className="space-y-4" onSubmit={handleResetPassword}>
-                <div>
-                  <label
-                    htmlFor="reset-otp"
-                    className="mb-1.5 block text-xs font-medium text-slate-200"
-                  >
-                    {t("authVerificationCode")}
-                  </label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <KeyRound className="h-4 w-4 text-slate-500 transition-colors group-focus-within:text-primary" />
-                    </div>
-                    <input
-                      id="reset-otp"
-                      type="text"
-                      required
-                      maxLength={6}
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                      disabled={isPending}
-                      className="block w-full rounded-lg border border-[#151a20] bg-[#1b2027] py-2.5 pl-9 pr-3 text-center font-mono text-lg tracking-widest text-slate-100 placeholder:text-slate-500 transition-all duration-200 group-hover:border-slate-600 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      placeholder="123456"
-                    />
-                  </div>
-                </div>
-
-                <div>
-                  <label
-                    htmlFor="new-password"
-                    className="mb-1.5 block text-xs font-medium text-slate-200"
-                  >
-                    {t("authNewPassword")}
-                  </label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <Lock className="h-4 w-4 text-slate-500 transition-colors group-focus-within:text-primary" />
-                    </div>
-                    <input
-                      id="new-password"
-                      type={showNewPassword ? "text" : "password"}
-                      required
-                      minLength={8}
-                      value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
-                      disabled={isPending}
-                      className="block w-full rounded-lg border border-[#151a20] bg-[#1b2027] py-2.5 pl-9 pr-10 text-xs text-slate-100 placeholder:text-slate-500 transition-all duration-200 group-hover:border-slate-600 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      placeholder={t("authPasswordHint")}
-                    />
-                    <button
-                      type="button"
-                      onClick={() => setShowNewPassword(!showNewPassword)}
-                      className="absolute inset-y-0 right-0 flex items-center pr-3 text-slate-500 transition-colors hover:text-slate-200"
+                  {/* Title / Description */}
+                  <div className="mb-6 text-center">
+                    <h2
+                      className={`font-semibold tracking-tight ${
+                        view === "login"
+                          ? "text-2xl text-primary"
+                          : "text-2xl text-base-content"
+                      }`}
                     >
-                      {showNewPassword ? (
-                        <EyeOff className="h-5 w-5" />
-                      ) : (
-                        <Eye className="h-5 w-5" />
-                      )}
-                    </button>
+                      {view === "login" && t("login.title", "Sign In")}
+                      {view === "forgot" && t("authForgotPassword")}
+                      {view === "reset" && t("authResetPassword")}
+                      {view === "otp" && t("authVerifyEmail")}
+                    </h2>
+                    {view !== "login" && (
+                      <p className="mt-1 text-sm text-base-content/60">
+                        {view === "forgot" && t("authForgotSubtitle")}
+                        {view === "reset" && t("authResetSubtitle")}
+                        {view === "otp" &&
+                          t("authOtpSubtitle", {
+                            email: email || t("authYourEmail"),
+                          })}
+                      </p>
+                    )}
                   </div>
-                </div>
 
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="btn btn-primary min-h-8 h-8 w-full rounded-lg text-xs font-medium text-primary-content shadow-lg shadow-primary/20 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 flex justify-center items-center gap-2"
-                >
-                  {isPending ? (
-                    <Loader2 className="animate-spin h-5 w-5 text-current" />
-                  ) : (
-                    <>
-                      <CheckCircle2 size={18} />
-                      <span>{t("authUpdatePassword")}</span>
-                    </>
-                  )}
-                </button>
-              </form>
-            )}
-
-            {/* View 4: OTP Verification */}
-            {view === "otp" && (
-              <form className="space-y-4" onSubmit={handleVerifyOtp}>
-                <div>
-                  <label
-                    htmlFor="login-otp"
-                    className="mb-1.5 block text-xs font-medium text-slate-200"
-                  >
-                    {t("authEnterOtp")}
-                  </label>
-                  <div className="relative group">
-                    <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                      <KeyRound className="h-4 w-4 text-slate-500 transition-colors group-focus-within:text-primary" />
+                  {/* Error Message */}
+                  {error && (
+                    <div className="mb-5 flex items-center gap-3 rounded-xl border border-error/30 bg-error/15 p-3 text-error">
+                      <AlertCircle className="h-5 w-5 shrink-0 text-error" />
+                      <p className="text-sm font-medium">{error}</p>
                     </div>
-                    <input
-                      id="login-otp"
-                      type="text"
-                      required
-                      maxLength={6}
-                      value={otp}
-                      onChange={(e) => setOtp(e.target.value)}
-                      disabled={isPending}
-                      className="block w-full rounded-lg border border-[#151a20] bg-[#1b2027] py-2.5 pl-9 pr-3 text-center font-mono text-lg tracking-widest text-slate-100 placeholder:text-slate-500 transition-all duration-200 group-hover:border-slate-600 focus:border-primary focus:outline-none focus:ring-2 focus:ring-primary/20"
-                      placeholder="123456"
-                    />
-                  </div>
-                </div>
-
-                <button
-                  type="submit"
-                  disabled={isPending}
-                  className="btn btn-primary min-h-8 h-8 w-full rounded-lg text-xs font-medium text-primary-content shadow-lg shadow-primary/20 transition-all duration-200 hover:scale-[1.01] active:scale-[0.99] disabled:opacity-50 flex justify-center items-center gap-2"
-                >
-                  {isPending ? (
-                    <Loader2 className="animate-spin h-5 w-5 text-current" />
-                  ) : (
-                    <>
-                      <span>{t("authVerifyAndContinue")}</span>
-                      <ArrowRight size={16} />
-                    </>
                   )}
-                </button>
-              </form>
-            )}
 
-            {/* Divider */}
-            <div className="mt-8">
-              <div className="relative">
-                <div className="absolute inset-0 flex items-center">
-                  <div className="w-full border-t border-white/10"></div>
-                </div>
-                <div className="relative flex justify-center text-xs">
-                  <span className="rounded-full border border-white/[0.04] bg-[#1b2027] px-3 font-medium text-slate-500">
-                    {t("authPlatform")}
-                  </span>
+                  {/* View 1: Sign In */}
+                  {view === "login" && (
+                    <form
+                      className="space-y-4"
+                      onSubmit={submitForm(handleLogin)}
+                    >
+                      <TypeInput {...fieldProps.loginEmail} />
+
+                      <div className="group relative">
+                        <TypeInput {...fieldProps.loginPassword} />
+                        <TypeButton
+                          type="button"
+                          action="ghost"
+                          size="sm"
+                          label={
+                            showPassword ? "Hide password" : "Show password"
+                          }
+                          icon={showPassword ? "EyeOff" : "Eye"}
+                          isIconOnly
+                          onPress={() => setShowPassword(!showPassword)}
+                          className="absolute right-1 top-9 z-10 !h-8 !min-h-8 !w-8 !p-0 text-base-content/60 opacity-0 transition-opacity group-focus-within:opacity-100 focus:opacity-100"
+                        />
+                      </div>
+
+                      <div className="flex items-center justify-between">
+                        <TypeCheckbox {...fieldProps.rememberMe} />
+                        <TypeButton
+                          type="button"
+                          action="link"
+                          label={t("authForgotPasswordLink", "Forgot Password?")}
+                          onPress={() => {
+                            setError("");
+                            setView("forgot");
+                          }}
+                          className="p-0 text-sm"
+                        />
+                      </div>
+
+                      <TypeButton {...submitButtonProps.login} />
+                    </form>
+                  )}
+
+                  {/* View 2: Forgot Password */}
+                  {view === "forgot" && (
+                    <form
+                      className="space-y-4"
+                      onSubmit={submitForm(handleForgot)}
+                    >
+                      <TypeInput {...fieldProps.forgotEmail} />
+
+                      <TypeButton {...submitButtonProps.forgot} />
+                    </form>
+                  )}
+
+                  {/* View 3: Reset Password with OTP */}
+                  {view === "reset" && (
+                    <form
+                      className="space-y-4"
+                      onSubmit={submitForm(handleResetPassword)}
+                    >
+                      <TypeInput {...fieldProps.resetOtp} />
+
+                      <div className="group relative">
+                        <TypeInput {...fieldProps.newPassword} />
+                        <TypeButton
+                          type="button"
+                          action="ghost"
+                          size="sm"
+                          label={
+                            showNewPassword
+                              ? "Hide password"
+                              : "Show password"
+                          }
+                          icon={showNewPassword ? "EyeOff" : "Eye"}
+                          isIconOnly
+                          onPress={() =>
+                            setShowNewPassword(!showNewPassword)
+                          }
+                          className="absolute right-1 top-9 z-10 !h-8 !min-h-8 !w-8 !p-0 text-base-content/60 opacity-0 transition-opacity group-focus-within:opacity-100 focus:opacity-100"
+                        />
+                      </div>
+
+                      <TypeButton {...submitButtonProps.reset} />
+                    </form>
+                  )}
+
+                  {/* View 4: OTP Verification */}
+                  {view === "otp" && (
+                    <form
+                      className="space-y-4"
+                      onSubmit={submitForm(handleVerifyOtp)}
+                    >
+                      <TypeInput {...fieldProps.loginOtp} />
+
+                      <TypeButton {...submitButtonProps.otp} />
+                    </form>
+                  )}
+
+                  {/* Divider */}
+                  {/* {view !== "login" && ( */}
+                  <div className="mt-8">
+                    <div className="relative">
+                      <div className="absolute inset-0 flex items-center">
+                        <div className="w-full border-t border-base-300"></div>
+                      </div>
+                      <div className="relative flex justify-center text-xs">
+                        <span className="rounded-full border border-base-300 bg-base-100 px-3 font-medium text-base-content/60">
+                          {t("authPlatform")}
+                        </span>
+                      </div>
+                    </div>
+                  </div>
+                  {/* )} */}
+
+                  {/* {view !== "login" && ( */}
+                  <div className="mt-6 flex flex-wrap items-center justify-center gap-1 text-sm">
+                    <span className="text-base-content/60">
+                      {t("authNeedHelp")}{" "}
+                    </span>
+                    <a
+                      href="mailto:support@botnbolt.com"
+                      className="group inline-flex items-center gap-1 font-medium text-primary transition-colors hover:underline"
+                    >
+                      <Shield className="h-4 w-4" />
+                      {t("authContactAdmin")}
+                      <ChevronRight
+                        size={14}
+                        className="transition-transform group-hover:translate-x-0.5"
+                      />
+                    </a>
+                  </div>
+                  {/* )} */}
                 </div>
               </div>
-            </div>
-
-            {/* Contact Admin */}
-            {/* <div className="mt-8 text-center">
-              <span className="text-xs text-slate-400">
-                {t("authNeedHelp")}{" "}
-              </span>
-              <a
-                href="mailto:support@botnbolt.com"
-                className="group inline-flex items-center gap-1 text-xs font-medium text-primary transition-colors hover:underline"
-              >
-                <Shield className="w-4 h-4" />
-                {t("authContactAdmin")}
-                <ChevronRight
-                  size={14}
-                  className="group-hover:translate-x-0.5 transition-transform"
-                />
-              </a>
-            </div> */}
-            <div className="jsx-6f489f14f2ce0296 mt-6 flex flex-wrap items-center justify-center gap-1 text-sm">
-              <span className="jsx-6f489f14f2ce0296 text-base-content/60">
-                {t("authNeedHelp")}{" "}
-              </span>
-              <a
-                href="mailto:support@botnbolt.com"
-                className="jsx-6f489f14f2ce0296 inline-flex items-center gap-1 font-medium text-primary hover:underline transition-colors group"
-              >
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="24"
-                  height="24"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  className="lucide lucide-shield w-4 h-4"
-                  aria-hidden="true"
-                >
-                  <path d="M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z"></path>
-                </svg>
-                {t("authContactAdmin")}
-                <svg
-                  xmlns="http://www.w3.org/2000/svg"
-                  width="14"
-                  height="14"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  stroke-width="2"
-                  stroke-linecap="round"
-                  stroke-linejoin="round"
-                  className="lucide lucide-chevron-right group-hover:translate-x-0.5 transition-transform"
-                  aria-hidden="true"
-                >
-                  <path d="m9 18 6-6-6-6"></path>
-                </svg>
-              </a>
-            </div>
+            </main>
           </div>
         </div>
-
-        {/* Security Badge */}
-        <div className="mt-8 text-center">
-          <div className="inline-flex items-center gap-2 rounded-full border border-white/[0.03] bg-[#1e232b]/70 px-4 py-1.5 text-slate-400 shadow-2xs backdrop-blur-sm">
-            <Shield className="w-4 h-4 text-success" />
-            <span className="text-[10px]">{t("authSecureAuth")}</span>
-          </div>
-        </div>
-      </div>
+      </main>
     </div>
   );
 }
